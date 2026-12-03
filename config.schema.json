@@ -389,6 +389,11 @@
                   "title": "Create door bell service for this device",
                   "type": "boolean",
                   "description": "For motion sensor devices, create a door bell accessory in addition to motion sensor."
+                },
+                "thermoAsThermostat": {
+                  "title": "Show temperature as its own tile (read-only thermostat)",
+                  "type": "boolean",
+                  "description": "For Temperature / Humidity sensors. Shows the temperature as a read-only thermostat (always Off) so it gets its own tile in Apple Home, e.g. for a freezer or hot tub."
                 }
               }
             }
@@ -550,7 +555,8 @@
                     "devices[].config.temperature",
                     "devices[].config.useWaterFlowing",
                     "devices[].config.leakAsContact",
-                    "devices[].config.doorbell"
+                    "devices[].config.doorbell",
+                    "devices[].config.thermoAsThermostat"
                   ]
                 }
               ]
