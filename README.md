@@ -176,6 +176,7 @@ If you see an error message in the log similar to the following then you are lik
     * **temperature** *(optional)*: If set to true then create a temperature service in addition to the main function. See Device Notes below.
     * **useWaterFlowing** *(optional)*: Device specific override of global *useWaterFlowing*, see above.  Defaults to global setting.
     * **leakAsContact** *(optional)*: Device specific override of global *leakAsContact*, see above.  Defaults to global setting.
+    * **thermoAsThermostat** *(optional)*: For Thermometer / Humidity sensors, show the temperature as a read-only thermostat so it gets its own tile in Apple Home. Defaults to false. See Device Notes below.
     * **enableExperimental** *(optional)*: Device specific override of global *enableExperimental*, see above. Defaults to global setting.
     * **doorbell** *(optional)*: For motion sensor devices, add a doorbell accessory that is tiggered when motion is detected. Note that lock devices allways include a doorbell.
 
@@ -338,6 +339,8 @@ A Switch device is implemented to support adding YoLink siren. This is untested,
 Normal status reporting occurs based on changes in temperature or humidity over time, with a maximum reporting period of one hour. If you want to check on device status more frequently then set *refreshAfter* to desired interval. While you can request an Alert in the YoLink app (for example when humidity or temperature exceeds a threshold), HomeKit does not support alerts for this device type so those alerts cannot be passed on to HomeKit.
 
 If you have a Thermometer / Humidity sensor but only want to track one value then you can hide one or the other from HomeKit. Set the *hide* configuration parameter to *thermo* or *hydro* to hide that from HomeKit. You may want to do this for example with a remote temperature probe monitoring water temperature where humidity value is not relevant.
+
+To give a sensor such as a freezer or hot tub its own tile in Apple Home, set *thermoAsThermostat* to *true*. The temperature is then shown as a read-only thermostat that is always *Off*.
 
 ### Vibration Sensor
 

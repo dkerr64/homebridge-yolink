@@ -21,11 +21,27 @@ export async function initThermoHydroDevice(this: YoLinkPlatformAccessory): Prom
   if (String(device.config.hide).toLowerCase() === 'thermo') {
     platform.log.info(`[${device.deviceMsgName}] Hide Thermometer service because config.[${device.deviceId}].hide is set to "thermo"`);
     accessory.removeService(accessory.getService(platform.Service.TemperatureSensor)!);
+  } else if (device.config.thermoAsThermostat) {
+    // Show temperature as a read-only thermostat so it gets its own tile (issue #110).
+    platform.log.info(`[${device.deviceMsgName}] Show temperature as thermostat because config.[${device.deviceId}].thermoAsThermostat is true`);
+    accessory.removeService(accessory.getService(platform.Service.TemperatureSensor)!);
+    this.thermoService = accessory.getService(platform.Service.Thermostat)
+      || accessory.addService(platform.Service.Thermostat);
+    this.thermoService.setCharacteristic(platform.Characteristic.Name, device.name);
+    // Primary service, so the tile shows temperature not humidity.
+    this.thermoService.setPrimaryService(true);
+    initReadOnlyThermostat.bind(this)();
   } else {
     // Not trying to hide the thermometer service.
     this.thermoService = accessory.getService(platform.Service.TemperatureSensor)
       || accessory.addService(platform.Service.TemperatureSensor);
     this.thermoService.setCharacteristic(platform.Characteristic.Name, device.name);
+  }
+
+  // Remove thermostat service if thermoAsThermostat no longer set.
+  const thermostatService = accessory.getService(platform.Service.Thermostat);
+  if (thermostatService && thermostatService !== this.thermoService) {
+    accessory.removeService(thermostatService);
   }
 
   if (String(device.config.hide).toLowerCase() === 'hydro') {
@@ -47,6 +63,50 @@ export async function initThermoHydroDevice(this: YoLinkPlatformAccessory): Prom
     .onGet(handleGet.bind(this, 'thermo'));
   this.hydroService?.getCharacteristic(platform.Characteristic.CurrentRelativeHumidity)
     .onGet(handleGet.bind(this, 'hydro'));
+}
+
+/***********************************************************************
+ * initReadOnlyThermostat
+ * Thermostat that is always Off, ignores changes to mode and target temperature.
+ */
+function initReadOnlyThermostat(this: YoLinkPlatformAccessory): void {
+  const platform: YoLinkHomebridgePlatform = this.platform;
+  const device: YoLinkDevice = this.accessory.context.device;
+  // Keep target within HomeKit default range of 10..38
+  const targetTemperature = (): number => Math.min(38, Math.max(10, device.data?.state?.temperature ?? 10));
+
+  this.thermoService.getCharacteristic(platform.Characteristic.CurrentHeatingCoolingState)
+    .setProps({ validValues: [platform.Characteristic.CurrentHeatingCoolingState.OFF] })
+    .onGet(() => platform.Characteristic.CurrentHeatingCoolingState.OFF);
+  this.thermoService.getCharacteristic(platform.Characteristic.TargetHeatingCoolingState)
+    .setProps({ validValues: [platform.Characteristic.TargetHeatingCoolingState.OFF] })
+    .onGet(() => platform.Characteristic.TargetHeatingCoolingState.OFF)
+    .onSet((value) => {
+      platform.log.info(`[${device.deviceMsgName}] Ignoring request to set thermostat mode (${value}), thermostat is read-only`);
+      setTimeout(() => {
+        this.thermoService.updateCharacteristic(platform.Characteristic.TargetHeatingCoolingState,
+          platform.Characteristic.TargetHeatingCoolingState.OFF);
+      }, 100);
+    });
+  this.thermoService.getCharacteristic(platform.Characteristic.TargetTemperature)
+    .onGet(targetTemperature)
+    .onSet((value) => {
+      platform.log.info(`[${device.deviceMsgName}] Ignoring request to set target temperature (${value}), thermostat is read-only`);
+      setTimeout(() => {
+        this.thermoService.updateCharacteristic(platform.Characteristic.TargetTemperature, targetTemperature());
+      }, 100);
+    });
+  // Use unit configured on the YoLink device
+  this.thermoService.getCharacteristic(platform.Characteristic.TemperatureDisplayUnits)
+    .onGet(() => (device.data?.state?.mode === 'f')
+      ? platform.Characteristic.TemperatureDisplayUnits.FAHRENHEIT
+      : platform.Characteristic.TemperatureDisplayUnits.CELSIUS)
+    .onSet(() => {
+      // Ignore
+    });
+  // Not standard on a thermostat, declare them to avoid HAP warning
+  this.thermoService.addOptionalCharacteristic(platform.Characteristic.StatusActive);
+  this.thermoService.addOptionalCharacteristic(platform.Characteristic.StatusFault);
 }
 
 /***********************************************************************
