@@ -311,7 +311,8 @@ export class YoLinkAPI implements IYoLinkAPI {
     try {
       const bddp: yolinkBDDP = {
         time: new Date().getTime(),
-        method: device.type + '.getState',
+        // MultiCapsLeakSensor (e.g. YS7984 Water Leak Sensor 6) rejects getState, its API uses fetchState.
+        method: device.type + ((device.type === 'MultiCapsLeakSensor') ? '.fetchState' : '.getState'),
         targetDevice: device.deviceId,
         token: device.token,
       };
@@ -328,6 +329,10 @@ export class YoLinkAPI implements IYoLinkAPI {
       budp = await response.json() as yolinkBUDP;
       platform.verboseLog('RECEIVED:\n' + JSON.stringify(budp, null, 2));
       checkBudpStatus(platform, budp, device);
+      if (device.type === 'MultiCapsLeakSensor' && budp?.data && budp.data.online === undefined) {
+        // fetchState response does not include an online flag, treat a successful response as online.
+        budp.data.online = true;
+      }
     } finally {
       // Avoid flooding YoLink device with rapid succession of requests.
       const sleep = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
