@@ -54,6 +54,11 @@ function temperatureOf(state: any): number | undefined {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+function humidityOf(state: any): number | undefined {
+  return sensorValue(state, 'humidity') ?? state?.devHumidity;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function leakText(state: any): string {
   return (state?.state && typeof state.state === 'object') ? state.state.waterDetection : state?.state;
 }
@@ -174,7 +179,7 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
     case 'thermo':
       return (temperatureOf(device.data?.state) ?? -270);
     case 'hydro':
-      return (sensorValue(device.data?.state, 'humidity') ?? 0);
+      return (humidityOf(device.data?.state) ?? 0);
     case 'contact':
       return (isContactDetected(device.data?.state)
         ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
@@ -204,7 +209,7 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, devSensor = 'mai
           rc = temperatureOf(device.data.state) ?? -270;
           break;
         case 'hydro':
-          rc = sensorValue(device.data.state, 'humidity') ?? 0;
+          rc = humidityOf(device.data.state) ?? 0;
           break;
         case 'contact':
           rc = (isContactDetected(device.data.state))
@@ -218,7 +223,7 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, devSensor = 'mai
           break;
       }
       const temp = temperatureOf(device.data.state);
-      const humidity = sensorValue(device.data.state, 'humidity');
+      const humidity = humidityOf(device.data.state);
       this.logDeviceState(device, `Leak: ${leakText(device.data.state)}, Battery: ${device.data.state.battery}, ` +
         `${(device.type === 'MultiCapsLeakSensor') ? 'Temp' : 'DevTemp'}: ${temp}\u00B0C ` +
         `(${((temp ?? 0) * 9 / 5 + 32).toFixed(1)}\u00B0F)` +
@@ -277,7 +282,7 @@ export async function mqttLeakSensor(this: YoLinkPlatformAccessory, message): Pr
     const alertMsg = (message.data.alertType) ? `, Alert: ${message.data.alertType}`
       : (Array.isArray(message.data.alarm) && message.data.alarm.length) ? `, Alarm: ${message.data.alarm.join(', ')}` : '';
     const msgTemp = temperatureOf(message.data);
-    const msgHumidity = sensorValue(message.data, 'humidity');
+    const msgHumidity = humidityOf(message.data);
     const devTempMsg = (msgTemp !== undefined) ? `, ${(device.type === 'MultiCapsLeakSensor') ? 'Temp' : 'DevTemp'}: ${msgTemp}\u00B0C ` +
       `(${(msgTemp * 9 / 5 + 32).toFixed(1)}\u00B0F)` : '';
     const humidityMsg = (msgHumidity !== undefined) ? `, Humidity: ${msgHumidity}%` : '';
