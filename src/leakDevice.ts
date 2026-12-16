@@ -36,6 +36,13 @@ function isLeak(state: any): boolean {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+function isContactDetected(state: any): boolean {
+  return (state?.state && typeof state.state === 'object')
+    ? isLeak(state)
+    : (state?.state === 'closed');
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function sensorValue(state: any, key: string): number | undefined {
   const v = (state?.state && typeof state.state === 'object') ? state.state[key] : undefined;
   return (typeof v === 'number') ? v : undefined;
@@ -169,7 +176,7 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
     case 'hydro':
       return (sensorValue(device.data?.state, 'humidity') ?? 0);
     case 'contact':
-      return (isLeak(device.data?.state)
+      return (isContactDetected(device.data?.state)
         ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
         : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
     default:
@@ -200,7 +207,7 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, devSensor = 'mai
           rc = sensorValue(device.data.state, 'humidity') ?? 0;
           break;
         case 'contact':
-          rc = (device.data.state.state === 'closed')
+          rc = (isContactDetected(device.data.state))
             ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
             : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED;
           break;
