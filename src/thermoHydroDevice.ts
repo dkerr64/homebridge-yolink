@@ -98,21 +98,6 @@ function initReadOnlyThermostat(this: YoLinkPlatformAccessory): void {
         this.thermostatService.updateCharacteristic(platform.Characteristic.TargetTemperature, targetTemperature());
       }, 100);
     });
-  /*
-  // Use unit configured on the YoLink device
-  this.thermostatService.getCharacteristic(platform.Characteristic.TemperatureDisplayUnits)
-      .onGet(() => (device.data?.state?.mode === 'f')
-      ? platform.Characteristic.TemperatureDisplayUnits.FAHRENHEIT
-      : platform.Characteristic.TemperatureDisplayUnits.CELSIUS)
-    .onSet(() => {
-      // Ignore
-    });
-  */
-  /*
-  // Not standard on a thermostat, declare them to avoid HAP warning
-  this.thermostatService.addOptionalCharacteristic(platform.Characteristic.StatusActive);
-  this.thermostatService.addOptionalCharacteristic(platform.Characteristic.StatusFault);
-  */
 }
 
 /***********************************************************************
@@ -422,11 +407,9 @@ export async function mqttThermoHydroDevice(this: YoLinkPlatformAccessory, messa
         this.logDeviceState(device, `Temperature ${latest.temperature}°C ` +
           `(${(latest.temperature * 9 / 5 + 32).toFixed(1)}°F), ` +
           `Humidity ${latest.humidity}${batteryMsg} (MQTT: ${message.event})`);
-        this.thermoService?.updateCharacteristic(
-          platform.Characteristic.CurrentTemperature, latest.temperature);
+        this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, latest.temperature);
         this.thermostatService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, latest.temperature);
-        this.hydroService?.updateCharacteristic(
-          platform.Characteristic.CurrentRelativeHumidity, latest.humidity);
+        this.hydroService?.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, latest.humidity);
         break;
       }
       case 'setAlarm':
