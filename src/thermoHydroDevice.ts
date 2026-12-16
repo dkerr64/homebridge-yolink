@@ -46,11 +46,8 @@ export async function initThermoHydroDevice(this: YoLinkPlatformAccessory): Prom
     this.thermostatService.setPrimaryService(true);
     initReadOnlyThermostat.bind(this)();
   } else {
-    const thermostatService = accessory.getService(platform.Service.Thermostat);
-    if (thermostatService) {
-      platform.log.info(`[${device.deviceMsgName}] Hide Thermostat service because config.[${device.deviceId}].thermoAsThermostat is false`);
-      accessory.removeService(thermostatService);
-    }
+    platform.log.info(`[${device.deviceMsgName}] Hide Thermostat service because config.[${device.deviceId}].thermoAsThermostat is false`);
+    accessory.removeService(accessory.getService(platform.Service.Thermostat)!);
   }
 
   // Call get handler to initialize data fields to current state and set
@@ -101,18 +98,9 @@ function initReadOnlyThermostat(this: YoLinkPlatformAccessory): void {
         this.thermostatService.updateCharacteristic(platform.Characteristic.TargetTemperature, targetTemperature());
       }, 100);
     });
-  this.thermostatService.updateCharacteristic(
-    platform.Characteristic.CurrentHeatingCoolingState,
-    platform.Characteristic.CurrentHeatingCoolingState.OFF,
-  );
-  this.thermostatService.updateCharacteristic(
-    platform.Characteristic.TargetHeatingCoolingState,
-    platform.Characteristic.TargetHeatingCoolingState.OFF,
-  );
-  this.thermostatService.updateCharacteristic(
-    platform.Characteristic.TargetTemperature,
-    targetTemperature(),
-  );
+  this.thermostatService.updateCharacteristic(platform.Characteristic.CurrentHeatingCoolingState, platform.Characteristic.CurrentHeatingCoolingState.OFF);
+  this.thermostatService.updateCharacteristic(platform.Characteristic.TargetHeatingCoolingState, platform.Characteristic.TargetHeatingCoolingState.OFF);
+  this.thermostatService.updateCharacteristic(platform.Characteristic.TargetTemperature, targetTemperature());
   this.thermostatService.updateCharacteristic(platform.Characteristic.StatusActive, true);
   this.thermostatService.updateCharacteristic(platform.Characteristic.StatusFault, false);
 }
@@ -168,7 +156,7 @@ async function handleGet(this: YoLinkPlatformAccessory, sensor = 'thermo'): Prom
   handleGetBlocking.bind(this, sensor)()
     .then((v) => {
       if (sensor === 'hydro') {
-        this.hydroService.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, v);
+        this.hydroService?.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, v);
       } else {
         this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, v);
         this.thermostatService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, v);
@@ -198,14 +186,8 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, sensor = 'thermo
       this.hydroService?.updateCharacteristic(platform.Characteristic.StatusFault, false);
       this.thermostatService?.updateCharacteristic(platform.Characteristic.StatusActive, true);
       this.thermostatService?.updateCharacteristic(platform.Characteristic.StatusFault, false);
-      this.thermostatService?.updateCharacteristic(
-        platform.Characteristic.CurrentTemperature,
-        device.data.state.temperature,
-      );
-      this.thermostatService?.updateCharacteristic(
-        platform.Characteristic.TargetTemperature,
-        Math.min(38, Math.max(10, device.data.state.temperature ?? 10)),
-      );
+      this.thermostatService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, device.data.state.temperature);
+      this.thermostatService?.updateCharacteristic(platform.Characteristic.TargetTemperature, Math.min(38, Math.max(10, device.data.state.temperature ?? 10)));
       if (device.data.state?.alarm?.lowBattery) {
         platform.log.warn(`Device ${device.deviceMsgName} reports low battery`);
       }
@@ -390,10 +372,7 @@ export async function mqttThermoHydroDevice(this: YoLinkPlatformAccessory, messa
 
         this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, message.data.temperature);
         this.thermostatService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, message.data.temperature);
-        this.thermostatService?.updateCharacteristic(
-          platform.Characteristic.TargetTemperature,
-          Math.min(38, Math.max(10, message.data.temperature ?? 10)),
-        );
+        this.thermostatService?.updateCharacteristic(platform.Characteristic.TargetTemperature, Math.min(38, Math.max(10, message.data.temperature ?? 10)));
         this.thermostatService?.updateCharacteristic(platform.Characteristic.StatusActive, true);
         this.thermostatService?.updateCharacteristic(platform.Characteristic.StatusFault, false);
         this.hydroService?.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, message.data.humidity);
@@ -444,10 +423,7 @@ export async function mqttThermoHydroDevice(this: YoLinkPlatformAccessory, messa
           `Humidity ${latest.humidity}${batteryMsg} (MQTT: ${message.event})`);
         this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, latest.temperature);
         this.thermostatService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, latest.temperature);
-        this.thermostatService?.updateCharacteristic(
-          platform.Characteristic.TargetTemperature,
-          Math.min(38, Math.max(10, latest.temperature ?? 10)),
-        );
+        this.thermostatService?.updateCharacteristic(platform.Characteristic.TargetTemperature, Math.min(38, Math.max(10, latest.temperature ?? 10)));
         this.thermostatService?.updateCharacteristic(platform.Characteristic.StatusActive, true);
         this.thermostatService?.updateCharacteristic(platform.Characteristic.StatusFault, false);
         this.hydroService?.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, latest.humidity);
