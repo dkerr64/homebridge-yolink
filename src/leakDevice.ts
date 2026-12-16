@@ -91,7 +91,7 @@ export async function initLeakSensor(this: YoLinkPlatformAccessory): Promise<voi
       || accessory.addService(platform.Service.LeakSensor);
     this.leakService.setCharacteristic(platform.Characteristic.Name, device.name);
   }
-  if (device.type === 'MultiCapsLeakSensor') {
+  if (device.type === 'MultiCapsLeakSensor' && (device.modelName?.startsWith('YS7914') || device.modelName?.startsWith('YS7984'))) {
     // This device has temperature and humidity sensors, always add services for them.
     this.thermoService = accessory.getService(platform.Service.TemperatureSensor)
       || accessory.addService(platform.Service.TemperatureSensor);
