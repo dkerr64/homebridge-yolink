@@ -169,7 +169,7 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
     case 'hydro':
       return (sensorValue(device.data?.state, 'humidity') ?? 0);
     case 'contact':
-      return ((device.data?.state?.state === 'closed')
+      return (isLeak(device.data?.state)
         ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
         : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
     default:
