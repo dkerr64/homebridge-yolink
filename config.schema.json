@@ -393,7 +393,7 @@
                 "thermoAsThermostat": {
                   "title": "Show temperature as its own tile (read-only thermostat)",
                   "type": "boolean",
-                  "description": "For Temperature / Humidity sensors. Shows the temperature as a read-only thermostat (always Off) so it gets its own tile in Apple Home, e.g. for a freezer or hot tub."
+                  "description": "For Temperature / Humidity sensors. Adds a read-only thermostat (always Off) alongside the regular temperature sensor, so it gets its own tile in Apple Home, e.g. for a freezer or hot tub."
                 }
               }
             }

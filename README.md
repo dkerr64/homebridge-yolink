@@ -176,7 +176,7 @@ If you see an error message in the log similar to the following then you are lik
     * **temperature** *(optional)*: If set to true then create a temperature service in addition to the main function. See Device Notes below.
     * **useWaterFlowing** *(optional)*: Device specific override of global *useWaterFlowing*, see above.  Defaults to global setting.
     * **leakAsContact** *(optional)*: Device specific override of global *leakAsContact*, see above.  Defaults to global setting.
-    * **thermoAsThermostat** *(optional)*: For Thermometer / Humidity sensors, show the temperature as a read-only thermostat so it gets its own tile in Apple Home. Defaults to false. See Device Notes below.
+    * **thermoAsThermostat** *(optional)*: For Thermometer / Humidity sensors, add a read-only thermostat alongside the regular temperature sensor so it gets its own tile in Apple Home. Defaults to false. See Device Notes below.
     * **enableExperimental** *(optional)*: Device specific override of global *enableExperimental*, see above. Defaults to global setting.
     * **doorbell** *(optional)*: For motion sensor devices, add a doorbell accessory that is tiggered when motion is detected. Note that lock devices allways include a doorbell.
 
@@ -340,7 +340,7 @@ Normal status reporting occurs based on changes in temperature or humidity over 
 
 If you have a Thermometer / Humidity sensor but only want to track one value then you can hide one or the other from HomeKit. Set the *hide* configuration parameter to *thermo* or *hydro* to hide that from HomeKit. You may want to do this for example with a remote temperature probe monitoring water temperature where humidity value is not relevant.
 
-To give a sensor such as a freezer or hot tub its own tile in Apple Home, set *thermoAsThermostat* to *true*. The temperature is then shown as a read-only thermostat that is always *Off*.
+To give a sensor such as a freezer or hot tub its own tile in Apple Home, set *thermoAsThermostat* to *true*. This adds a read-only thermostat that is always *Off*, without removing the regular temperature sensor. The *hide: thermo* setting still hides the regular temperature sensor.
 
 ### Vibration Sensor
 
