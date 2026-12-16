@@ -154,7 +154,7 @@ async function handleGet(this: YoLinkPlatformAccessory, sensor = 'thermo'): Prom
         this.hydroService.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, v);
       } else {
         this.thermoService.updateCharacteristic(platform.Characteristic.CurrentTemperature, v);
-        this.thermostatService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, v);
+        this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, v);
       }
     });
   // Return current state of the device pending completion of the blocking function
