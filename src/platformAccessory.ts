@@ -103,6 +103,7 @@ export class YoLinkPlatformAccessory {
     device.config.refreshAfter ??= platform.config.refreshAfter;
     device.config.enableExperimental = platform.makeBoolean(device.config.enableExperimental, platform.config.enableExperimental);
     device.config.temperature = platform.makeBoolean(device.config.temperature, platform.config.deviceTemperatures);
+    device.config.humidity = platform.makeBoolean(device.config.humidity, platform.config.deviceHumidity);
     device.config.leakAsContact = platform.makeBoolean(device.config.leakAsContact, platform.config.leakAsContact);
     device.config.temperatureAsThermostat = platform.makeBoolean(device.config.temperatureAsThermostat, platform.config.temperatureAsThermostat);
     device.config.powerFailureSensorAs ??= platform.config.powerFailureSensorAs;

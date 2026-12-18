@@ -108,6 +108,7 @@ export class YoLinkHomebridgePlatform implements DynamicPlatformPlugin {
     this.config.includeTypes ??= [];
     this.config.enableExperimental = this.makeBoolean(this.config.enableExperimental, false);
     this.config.deviceTemperatures = this.makeBoolean(this.config.deviceTemperatures, false);
+    this.config.deviceHumidity = this.makeBoolean(this.config.deviceHumidity, false);
     this.config.powerFailureSensorAs ??= 'Outlet';
     this.config.hubType ??= 'cloud'; // Default to cloud for backward compatibility
 

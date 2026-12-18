@@ -339,7 +339,7 @@ export class YoLinkLocalAPI implements IYoLinkAPI {
     try {
       const bddp: yolinkBDDP = {
         time: new Date().getTime(),
-        method: device.type + '.getState',
+        method: device.type + ((device.type === 'MultiCapsLeakSensor') ? '.fetchState' : '.getState'),
         targetDevice: device.deviceId,
         token: device.token,
       };
@@ -356,6 +356,9 @@ export class YoLinkLocalAPI implements IYoLinkAPI {
       budp = await response.json() as yolinkBUDP;
       platform.verboseLog('RECEIVED FROM LOCAL HUB:\n' + JSON.stringify(budp, null, 2));
       checkBudpStatus(platform, budp, device);
+      if (device.type === 'MultiCapsLeakSensor' && budp?.data && budp.data.online === undefined) {
+        budp.data.online = true;
+      }
     } finally {
       // Avoid flooding YoLink device with rapid succession of requests.
       const sleep = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));

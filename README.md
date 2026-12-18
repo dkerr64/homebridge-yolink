@@ -111,6 +111,7 @@ If you see an error message in the log similar to the following then you are lik
             "doublePress": 800,
             "powerFailureSensorAs": "Outlet",
             "deviceTemperatures": false,
+            "deviceHumidity": false,
             "useWaterFlowing": false,
             "leakAsContact": false,
             "devices": [
@@ -153,13 +154,14 @@ If you see an error message in the log similar to the following then you are lik
   * **verboseLog** *(optional)*: Provides most detailed log information without having to enable Homebridge debug mode.
   * **liteLog** *(optional)*: HomeKit makes frequent requests for device status, this suppresses logging of every request (unless *verboseLog* is true). Requests that require message be sent to YoLink servers are still logged. Defaults to true.
   * **allDevices** *(optional)*: If set to false then only devices listed in the Devices section of the config file are loaded, and then only if the hide property is false. Defaults to true so all devices reported by YoLink are loaded (if device's *hide* property is false).
-  * **excludeTypes** *(optional)*: Array of YoLink device types that will be excluded even if *allDevices* is set to true. The currently supported list of device types is *Hub, SpeakerHub, VibrationSensor, MotionSensor, LeakSensor, Manipulator, THSensor, DoorSensor, Siren, SoilThcSensor, Switch, Outlet, SmartRemoter, MultiOutlet, GarageDoor, Finger, Lock, LockV2, PowerFailureAlarm, Sprinkler* and *SprinklerV2*. Defaults to exclude Hub and Speaker Hub. Note that capitalization is important and values must be entered exactly as listed here.
+  * **excludeTypes** *(optional)*: Array of YoLink device types that will be excluded even if *allDevices* is set to true. The currently supported list of device types is *Hub, SpeakerHub, VibrationSensor, MotionSensor, LeakSensor, MultiCapsLeakSensor, Manipulator, THSensor, DoorSensor, Siren, SoilThcSensor, Switch, Outlet, SmartRemoter, MultiOutlet, GarageDoor, Finger, Lock, LockV2, PowerFailureAlarm, Sprinkler* and *SprinklerV2*. Defaults to exclude Hub and Speaker Hub. Note that capitalization is important and values must be entered exactly as listed here.
   * **includeTypes** *(optional)*: Array of YoLink device types that will be included even if *allDevices* is set to false. Same list of device types as above with no default.
   * **checkNewDeviceInterval** *(optional)*: Interval (in seconds) to check for new YoLink devices added *or removed* from YoLink.  Defaults to zero (feature disabled). This feature will allow new devices to be detected and added to Homebridge/HomeKit without restarting the plugin. Also will detect when a device is deleted and remove it from Homebridge/HomeKit. Note that if a device requires config file changes then the plugin must be restarted to pick up config file changes. As this polls the YoLink server, a value less than 60 seconds is not recommended.
   * **enableExperimental** *(optional)*: If set to true, enables support for devices still considered experimental, see Device Notes below.
   * **doublePress** *(optional)*: Duration in milliseconds to trigger a double-press event on two button presses on a stateless device. Defaults to 800ms and a value of zero disables double-press feature. See notes below for YoLink FlexFob remote.
   * **powerFailureSensorAs** *(optional)*: How to represent the YoLink power failure alarm sensor in HomeKit, can be either *Outlet* or *Contact*, defaults to Outlet.
   * **deviceTemperatures** *(optional)*: If set to true then create a temperature service for those devices that report temperature in addition to their main function. See Device Notes below.
+  * **deviceHumidity** *(optional)*: If set to true then create a humidity service for those devices that report humidity in addition to their main function. See Device Notes below.
   * **useWaterFlowing** *(optional)*: If set to true then the plugin will use the *waterFlowing* status from YoLink *WaterMeterController* valves to report the *InUse* status to HomeKit. See Device Notes below.
   * **leakAsContact** *(optional)*: If set to true then the plugin will use HomeKit contact sensor accessory type instead of leak sensor accessory type. See Device Notes below.
   * **devices** *(optional)*: Optional array of device settings, see below.
@@ -174,6 +176,7 @@ If you see an error message in the log similar to the following then you are lik
     * **doublePress** *(optional)*: Device specific override of global *doublePress*, see above. Defaults to global setting.
     * **nOutlets** *(optional)*: For power strip or multi-outlet devices, number of controllable outlets. See device notes below.
     * **temperature** *(optional)*: If set to true then create a temperature service in addition to the main function. See Device Notes below.
+    * **humidity** *(optional)*: If set to true then create a humidity service in addition to the main function. See Device Notes below.
     * **useWaterFlowing** *(optional)*: Device specific override of global *useWaterFlowing*, see above.  Defaults to global setting.
     * **leakAsContact** *(optional)*: Device specific override of global *leakAsContact*, see above.  Defaults to global setting.
     * **temperatureAsThermostat** *(optional)*: For Thermometer / Humidity sensors, add a read-only thermostat alongside the regular temperature sensor so it gets its own tile in Apple Home. Defaults to false. See Device Notes below.
@@ -262,6 +265,8 @@ Sending an IR signal is stateless and so the switch does not remain in the on po
 Normal status reporting occurs every 4 hours. Alerts will be reported immediately. If you want to check on device status more frequently then set *refreshAfter* to desired interval.
 
 YoLink leak sensors also report device temperature. If you set the *temperature* configuration setting to true then a Homebridge/HomeKit service is created to make this visible to the app. The name has "Temperature" appended to the end.
+
+Newer leak sensors such as Water Leak Sensor 6 also have a humidity sensor.  If you set the *humidity* configuration setting to true then a Homebridge/HomeKit service is created to make this visible to the app. The name has "Humidity" appended to the end.
 
 You can optionally use HomeKit contact sensor accessory type instead of leak sensor type, this changes how the device appears in Apple Home and the importance / severity of an alert and notification. This may be useful if the leak sensor is used to detect presence of water that may be less urgent/critical than an actual water leak.
 

@@ -10,6 +10,67 @@ import { YoLinkHomebridgePlatform, YoLinkDevice } from './platform';
 import { YoLinkPlatformAccessory } from './platformAccessory';
 
 /***********************************************************************
+ * MultiCapsLeakSensor support (e.g. YS7984 Water Leak Sensor 6)
+ *
+ * This device type reports water detection, temperature and humidity
+ * nested one level deeper than the LeakSensor type. The same shape is
+ * returned by fetchState and in MQTT messages, e.g.
+ *  {
+ *    "alarm": [],
+ *    "battery": 4,
+ *    "state": { "waterDetection": "normal", "temperature": 19.4, "humidity": 48.7 },
+ *    "waterDetectionMode": "WaterLeak",
+ *    "stateChangedAt": 1765843560000
+ *  }
+ * waterDetection is "normal" or "leak". In "WaterPeak" mode the meaning is
+ * reversed, "normal" means water detected (as in YoSmart's yolink-api and Home Assistant).
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function isLeak(state: any): boolean {
+  if (state?.state && typeof state.state === 'object') {
+    return (state.waterDetectionMode === 'WaterPeak')
+      ? (state.state.waterDetection === 'normal')
+      : (state.state.waterDetection === 'leak');
+  }
+  return (state?.state === 'alert');
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function isContactDetected(state: any): boolean {
+  return (state?.state && typeof state.state === 'object')
+    ? isLeak(state)
+    : (state?.state === 'closed');
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function sensorValue(state: any, key: string): number | undefined {
+  const v = (state?.state && typeof state.state === 'object') ? state.state[key] : undefined;
+  return (typeof v === 'number') ? v : undefined;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function temperatureOf(state: any): number | undefined {
+  return sensorValue(state, 'temperature') ?? state?.devTemperature;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function humidityOf(state: any): number | undefined {
+  return sensorValue(state, 'humidity') ?? state?.devHumidity;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function leakText(state: any): string {
+  return (state?.state && typeof state.state === 'object') ? state.state.waterDetection : state?.state;
+}
+
+// MultiCapsLeakSensor reports a disconnected or failed probe as "Alert.DetectorError"
+// in its alarm list. Other leak sensors have no alarm list, so this returns false for them.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function hasDetectorError(state: any): boolean {
+  return Array.isArray(state?.alarm) && state.alarm.includes('Alert.DetectorError');
+}
+
+/***********************************************************************
  * initLeakSensor
  * Initialize the leak sensor device services
  */
@@ -35,6 +96,7 @@ export async function initLeakSensor(this: YoLinkPlatformAccessory): Promise<voi
       || accessory.addService(platform.Service.LeakSensor);
     this.leakService.setCharacteristic(platform.Characteristic.Name, device.name);
   }
+
   if (device.config.temperature) {
     // If requested add a service for the internal device temperature.
     this.thermoService = accessory.getService(platform.Service.TemperatureSensor)
@@ -43,6 +105,18 @@ export async function initLeakSensor(this: YoLinkPlatformAccessory): Promise<voi
   } else {
     // If not requested then remove it if it already exists.
     accessory.removeService(accessory.getService(platform.Service.TemperatureSensor)!);
+    this.thermoService = undefined;
+  }
+
+  if (device.config.humidity) {
+    // If requested add a service for the internal device humidity.
+    this.hydroService = accessory.getService(platform.Service.HumiditySensor)
+      || accessory.addService(platform.Service.HumiditySensor);
+    this.hydroService.setCharacteristic(platform.Characteristic.Name, device.name + ' Humidity');
+  } else {
+    // Remove the humidity sensor accessory in case we previously created it.
+    accessory.removeService(accessory.getService(platform.Service.HumiditySensor)!);
+    this.hydroService = undefined;
   }
 
   // Call get handler to initialize data fields to current state and set
@@ -59,6 +133,8 @@ export async function initLeakSensor(this: YoLinkPlatformAccessory): Promise<voi
   }
   this.thermoService?.getCharacteristic(platform.Characteristic.CurrentTemperature)
     .onGet(handleGet.bind(this, 'thermo'));
+  this.hydroService?.getCharacteristic(platform.Characteristic.CurrentRelativeHumidity)
+    .onGet(handleGet.bind(this, 'hydro'));
 }
 
 /***********************************************************************
@@ -92,6 +168,9 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
         case 'thermo':
           this.thermoService.updateCharacteristic(platform.Characteristic.CurrentTemperature, v);
           break;
+        case 'hydro':
+          this.hydroService.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, v);
+          break;
         case 'contact':
           this.leakService.updateCharacteristic(platform.Characteristic.ContactSensorState, v);
           break;
@@ -103,13 +182,15 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
   // Return current state of the device pending completion of the blocking function
   switch (devSensor) {
     case 'thermo':
-      return (device.data?.state?.devTemperature ?? -270);
+      return (temperatureOf(device.data?.state) ?? -270);
+    case 'hydro':
+      return (humidityOf(device.data?.state) ?? 0);
     case 'contact':
-      return ((device.data?.state?.state === 'closed')
+      return (isContactDetected(device.data?.state)
         ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
         : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
     default:
-      return (device.data?.state?.state === 'alert');
+      return isLeak(device.data?.state);
   }
 }
 
@@ -118,31 +199,40 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, devSensor = 'mai
   const device: YoLinkDevice = this.accessory.context.device;
   // serialize access to device data.
   const releaseSemaphore = await device.semaphore.acquire();
-  // 'main' or 'thermo' use -270 as the minimum accepted value for default
-  let rc = (devSensor === 'main') ? platform.api.hap.Characteristic.LeakDetected.LEAK_NOT_DETECTED : -270;
+  // 'thermo' uses -270 as the minimum accepted value for default
+  let rc = (devSensor === 'main') ? platform.api.hap.Characteristic.LeakDetected.LEAK_NOT_DETECTED
+    : (devSensor === 'hydro') ? 0 : -270;
   try {
     if (await this.checkDeviceState(platform, device) && device.data.online) {
+      // A disconnected probe can't sense water, so report it as a fault.
+      const detectorError = hasDetectorError(device.data.state);
       this.leakService
         .updateCharacteristic(platform.Characteristic.StatusActive, true)
-        .updateCharacteristic(platform.Characteristic.StatusFault, false);
+        .updateCharacteristic(platform.Characteristic.StatusFault, detectorError);
       switch (devSensor) {
         case 'thermo':
-          rc = device.data.state.devTemperature;
+          rc = temperatureOf(device.data.state) ?? -270;
+          break;
+        case 'hydro':
+          rc = humidityOf(device.data.state) ?? 0;
           break;
         case 'contact':
-          rc = (device.data.state.state === 'closed')
+          rc = (isContactDetected(device.data.state))
             ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
             : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED;
           break;
         default:
-          if (device.data.state.state === 'alert') {
+          if (isLeak(device.data.state)) {
             rc = platform.api.hap.Characteristic.LeakDetected.LEAK_DETECTED;
           }
           break;
       }
-      this.logDeviceState(device, `Leak: ${device.data.state.state}, Battery: ${device.data.state.battery}, ` +
-        `DevTemp: ${device.data.state.devTemperature}\u00B0C ` +
-        `(${(device.data.state.devTemperature * 9 / 5 + 32).toFixed(1)}\u00B0F)`);
+      const temp = temperatureOf(device.data.state);
+      const humidity = humidityOf(device.data.state);
+      this.logDeviceState(device, `Leak: ${leakText(device.data.state)}, Battery: ${device.data.state.battery}, ` +
+        `${(device.type === 'MultiCapsLeakSensor') ? 'Temp' : 'DevTemp'}: ${temp}\u00B0C ` +
+        `(${((temp ?? 0) * 9 / 5 + 32).toFixed(1)}\u00B0F)` +
+        ((humidity !== undefined) ? `, Humidity: ${humidity}%` : ''));
     } else {
       platform.log.error(`[${device.deviceMsgName}] Device offline or other error`);
       device.errorState = true;
@@ -194,11 +284,23 @@ export async function mqttLeakSensor(this: YoLinkPlatformAccessory, message): Pr
     const mqttMessage = `MQTT: ${message.event} for device ${device.deviceMsgName}`;
     const event = message.event.split('.');
     const batteryMsg = (device.hasBattery && message.data.battery) ? `, Battery: ${message.data.battery}` : '';
-    const alertMsg = (message.data.alertType) ? `, Alert: ${message.data.alertType}` : '';
-    const devTempMsg = (message.data.devTemperature) ? `, DevTemp: ${message.data.devTemperature}\u00B0C ` +
-      `(${(message.data.devTemperature * 9 / 5 + 32).toFixed(1)}\u00B0F)` : '';
+    const alertMsg = (message.data.alertType) ? `, Alert: ${message.data.alertType}`
+      : (Array.isArray(message.data.alarm) && message.data.alarm.length) ? `, Alarm: ${message.data.alarm.join(', ')}` : '';
+    const msgTemp = temperatureOf(message.data);
+    const msgHumidity = humidityOf(message.data);
+    const devTempMsg = (msgTemp !== undefined) ? `, ${(device.type === 'MultiCapsLeakSensor') ? 'Temp' : 'DevTemp'}: ${msgTemp}\u00B0C ` +
+      `(${(msgTemp * 9 / 5 + 32).toFixed(1)}\u00B0F)` : '';
+    const humidityMsg = (msgHumidity !== undefined) ? `, Humidity: ${msgHumidity}%` : '';
 
     switch (event[1]) {
+      case 'getState':
+        // MultiCapsLeakSensor getState messages carry the same data shape as its
+        // Alert, StatusChange and Report messages, so handle them the same way.
+        if (device.type !== 'MultiCapsLeakSensor') {
+          platform.log.warn(mqttMessage + ' not supported.' + platform.reportError + JSON.stringify(message));
+          break;
+        }
+      // falls through
       case 'Alert':
       // falls through
       case 'StatusChange':
@@ -220,24 +322,41 @@ export async function mqttLeakSensor(this: YoLinkPlatformAccessory, message): Pr
           // unchanged. As we use this to control when to log new data, update the time string.
           device.data.reportAt = device.reportAtTime.toISOString();
         }
-        this.logDeviceState(device, `Leak: ${device.data.state.state}${alertMsg}${batteryMsg}${devTempMsg} (MQTT: ${message.event})`);
+        this.logDeviceState(device, `Leak: ${leakText(device.data.state)}${alertMsg}${batteryMsg}${devTempMsg}${humidityMsg} ` +
+          `(MQTT: ${message.event})`);
         if (device.config.leakAsContact) {
           this.leakService
             .updateCharacteristic(platform.Characteristic.ContactSensorState,
-              (message.data.state === 'alert')
+              isLeak(device.data.state)
                 ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
                 : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
         } else {
           this.leakService
             .updateCharacteristic(platform.Characteristic.LeakDetected,
-              (message.data.state === 'alert')
+              isLeak(device.data.state)
                 ? platform.api.hap.Characteristic.LeakDetected.LEAK_DETECTED
                 : platform.api.hap.Characteristic.LeakDetected.LEAK_NOT_DETECTED);
         }
-        this.leakService
-          .updateCharacteristic(platform.Characteristic.StatusActive, true)
-          .updateCharacteristic(platform.Characteristic.StatusFault, false);
-        this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, message.data.devTemperature);
+        {
+          // A disconnected probe can't sense water, so report it as a fault.
+          const detectorError = hasDetectorError(device.data.state);
+          if (detectorError !== Boolean(this.leakService.getCharacteristic(platform.Characteristic.StatusFault).value)) {
+            if (detectorError) {
+              platform.log.warn(`[${device.deviceMsgName}] Detector error reported, is the probe disconnected?`);
+            } else {
+              platform.log.info(`[${device.deviceMsgName}] Detector error cleared`);
+            }
+          }
+          this.leakService
+            .updateCharacteristic(platform.Characteristic.StatusActive, true)
+            .updateCharacteristic(platform.Characteristic.StatusFault, detectorError);
+        }
+        if (msgTemp !== undefined) {
+          this.thermoService?.updateCharacteristic(platform.Characteristic.CurrentTemperature, msgTemp);
+        }
+        if (msgHumidity !== undefined) {
+          this.hydroService?.updateCharacteristic(platform.Characteristic.CurrentRelativeHumidity, msgHumidity);
+        }
         break;
       default:
         platform.log.warn(mqttMessage + ' not supported.' + platform.reportError + JSON.stringify(message));
