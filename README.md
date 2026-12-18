@@ -111,6 +111,7 @@ If you see an error message in the log similar to the following then you are lik
             "doublePress": 800,
             "powerFailureSensorAs": "Outlet",
             "deviceTemperatures": false,
+            "deviceHumidity": false,
             "useWaterFlowing": false,
             "leakAsContact": false,
             "devices": [
@@ -160,6 +161,7 @@ If you see an error message in the log similar to the following then you are lik
   * **doublePress** *(optional)*: Duration in milliseconds to trigger a double-press event on two button presses on a stateless device. Defaults to 800ms and a value of zero disables double-press feature. See notes below for YoLink FlexFob remote.
   * **powerFailureSensorAs** *(optional)*: How to represent the YoLink power failure alarm sensor in HomeKit, can be either *Outlet* or *Contact*, defaults to Outlet.
   * **deviceTemperatures** *(optional)*: If set to true then create a temperature service for those devices that report temperature in addition to their main function. See Device Notes below.
+  * **deviceHumidity** *(optional)*: If set to true then create a humidity service for those devices that report humidity in addition to their main function. See Device Notes below.
   * **useWaterFlowing** *(optional)*: If set to true then the plugin will use the *waterFlowing* status from YoLink *WaterMeterController* valves to report the *InUse* status to HomeKit. See Device Notes below.
   * **leakAsContact** *(optional)*: If set to true then the plugin will use HomeKit contact sensor accessory type instead of leak sensor accessory type. See Device Notes below.
   * **devices** *(optional)*: Optional array of device settings, see below.
@@ -174,6 +176,7 @@ If you see an error message in the log similar to the following then you are lik
     * **doublePress** *(optional)*: Device specific override of global *doublePress*, see above. Defaults to global setting.
     * **nOutlets** *(optional)*: For power strip or multi-outlet devices, number of controllable outlets. See device notes below.
     * **temperature** *(optional)*: If set to true then create a temperature service in addition to the main function. See Device Notes below.
+    * **humidity** *(optional)*: If set to true then create a humidity service in addition to the main function. See Device Notes below.
     * **useWaterFlowing** *(optional)*: Device specific override of global *useWaterFlowing*, see above.  Defaults to global setting.
     * **leakAsContact** *(optional)*: Device specific override of global *leakAsContact*, see above.  Defaults to global setting.
     * **temperatureAsThermostat** *(optional)*: For Thermometer / Humidity sensors, add a read-only thermostat alongside the regular temperature sensor so it gets its own tile in Apple Home. Defaults to false. See Device Notes below.
@@ -263,7 +266,7 @@ Normal status reporting occurs every 4 hours. Alerts will be reported immediatel
 
 YoLink leak sensors also report device temperature. If you set the *temperature* configuration setting to true then a Homebridge/HomeKit service is created to make this visible to the app. The name has "Temperature" appended to the end.
 
-Newer leak sensors such as Water Leak Sensor 6 (*YS7984-UC*) report as device type *MultiCapsLeakSensor*. These also have temperature and humidity sensors, so a Temperature Sensor and a Humidity Sensor service are always added for them, with "Temperature" and "Humidity" appended to the name.
+Newer leak sensors such as Water Leak Sensor 6 also have a humidity sensor.  If you set the *humidity* configuration setting to true then a Homebridge/HomeKit service is created to make this visible to the app. The name has "Humidity" appended to the end.
 
 You can optionally use HomeKit contact sensor accessory type instead of leak sensor type, this changes how the device appears in Apple Home and the importance / severity of an alert and notification. This may be useful if the leak sensor is used to detect presence of water that may be less urgent/critical than an actual water leak.
 
