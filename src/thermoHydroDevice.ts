@@ -38,15 +38,15 @@ export async function initThermoHydroDevice(this: YoLinkPlatformAccessory): Prom
     this.hydroService.setCharacteristic(platform.Characteristic.Name, device.name);
   }
 
-  if (device.config.thermoAsThermostat) {
-    platform.log.info(`[${device.deviceMsgName}] Show temperature as thermostat because config.[${device.deviceId}].thermoAsThermostat is true`);
+  if (device.config.temperatureAsThermostat) {
+    platform.log.info(`[${device.deviceMsgName}] Show temperature as thermostat because config.[${device.deviceId}].temperatureAsThermostat is true`);
     this.thermostatService = accessory.getService(platform.Service.Thermostat)
       || accessory.addService(platform.Service.Thermostat);
     this.thermostatService.setCharacteristic(platform.Characteristic.Name, device.name);
     this.thermostatService.setPrimaryService(true);
     initReadOnlyThermostat.bind(this)();
   } else {
-    platform.log.info(`[${device.deviceMsgName}] Hide Thermostat service because config.[${device.deviceId}].thermoAsThermostat is false`);
+    platform.log.info(`[${device.deviceMsgName}] Hide Thermostat service because config.[${device.deviceId}].temperatureAsThermostat is false`);
     accessory.removeService(accessory.getService(platform.Service.Thermostat)!);
   }
 

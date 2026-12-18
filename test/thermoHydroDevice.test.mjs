@@ -9,7 +9,7 @@ function createFixture() {
     name: 'Sensor',
     deviceId: 'test',
     deviceMsgName: 'Sensor',
-    config: { thermoAsThermostat: true, refreshAfter: 60 },
+    config: { temperatureAsThermostat: true, refreshAfter: 60 },
     data: { online: true, state: { temperature: 21, humidity: 50, alarm: {} } },
     reportAtTime: new Date(),
     semaphore: { acquire: async () => () => {} },
@@ -56,12 +56,12 @@ test('thermostat is optional and retains the temperature sensor through updates 
   assert.equal(sensor.getCharacteristic(hap.Characteristic.CurrentTemperature).value, -15);
   assert.equal(thermostat.getCharacteristic(hap.Characteristic.CurrentTemperature).value, -15);
 
-  device.config.thermoAsThermostat = false;
+  device.config.temperatureAsThermostat = false;
   await initThermoHydroDevice.call(instance);
   assert.equal(accessory.getService(hap.Service.TemperatureSensor), sensor);
   assert.equal(accessory.getService(hap.Service.Thermostat), undefined);
 
-  device.config.thermoAsThermostat = true;
+  device.config.temperatureAsThermostat = true;
   await initThermoHydroDevice.call(instance);
   assert.equal(accessory.getService(hap.Service.TemperatureSensor), sensor);
   assert.ok(accessory.getService(hap.Service.Thermostat));
