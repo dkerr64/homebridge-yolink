@@ -96,15 +96,8 @@ export async function initLeakSensor(this: YoLinkPlatformAccessory): Promise<voi
       || accessory.addService(platform.Service.LeakSensor);
     this.leakService.setCharacteristic(platform.Characteristic.Name, device.name);
   }
-  if (device.type === 'MultiCapsLeakSensor' && (device.modelName?.startsWith('YS7914') || device.modelName?.startsWith('YS7984'))) {
-    // This device has temperature and humidity sensors, always add services for them.
-    this.thermoService = accessory.getService(platform.Service.TemperatureSensor)
-      || accessory.addService(platform.Service.TemperatureSensor);
-    this.thermoService.setCharacteristic(platform.Characteristic.Name, device.name + ' Temperature');
-    this.hydroService = accessory.getService(platform.Service.HumiditySensor)
-      || accessory.addService(platform.Service.HumiditySensor);
-    this.hydroService.setCharacteristic(platform.Characteristic.Name, device.name + ' Humidity');
-  } else if (device.config.temperature) {
+
+  if (device.config.temperature) {
     // If requested add a service for the internal device temperature.
     this.thermoService = accessory.getService(platform.Service.TemperatureSensor)
       || accessory.addService(platform.Service.TemperatureSensor);
@@ -112,6 +105,18 @@ export async function initLeakSensor(this: YoLinkPlatformAccessory): Promise<voi
   } else {
     // If not requested then remove it if it already exists.
     accessory.removeService(accessory.getService(platform.Service.TemperatureSensor)!);
+    this.thermoService = undefined;
+  }
+
+  if (device.config.humidity) {
+    // If requested add a service for the internal device humidity.
+    this.hydroService = accessory.getService(platform.Service.HumiditySensor)
+      || accessory.addService(platform.Service.HumiditySensor);
+    this.hydroService.setCharacteristic(platform.Characteristic.Name, device.name + ' Humidity');
+  } else {
+    // Remove the humidity sensor accessory in case we previously created it.
+    accessory.removeService(accessory.getService(platform.Service.HumiditySensor)!);
+    this.hydroService = undefined;
   }
 
   // Call get handler to initialize data fields to current state and set

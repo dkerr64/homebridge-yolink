@@ -242,6 +242,11 @@
         "type": "boolean",
         "description": "Some YoLink devices report temperature in addition to their main function. Currently these are LeakSensors, Vibration & Motion Sensors, Flex Fob and Smoke & CO Sensors. This will create a temperature sensor for those."
       },
+      "deviceHumidity": {
+        "title": "Create humidity service for those devices that report this",
+        "type": "boolean",
+        "description": "Some YoLink devices report humidity in addition to their main function. This will create a humidity sensor for those. Currently this is only the MultiCapsLeakSensor."
+      },
       "useWaterFlowing": {
         "title": "Use waterFlowing status from YoLink water valves",
         "type": "boolean",
@@ -374,6 +379,11 @@
                   "title": "Create temperature service for this device",
                   "type": "boolean",
                   "description": "Some YoLink devices report temperature in addition to their main function. Currently these are LeakSensors, Vibration & Motion Sensors, Flex Fob and Smoke & CO Sensor. This will create a temperature sensor for those."
+                },
+                "humidity": {
+                  "title": "Create humidity service for this device",
+                  "type": "boolean",
+                  "description": "Some YoLink devices report humidity in addition to their main function. This will create a humidity sensor for those. Currently this is only the MultiCapsLeakSensor."
                 },
                 "useWaterFlowing": {
                   "title": "Use waterFlowing status from YoLink water valves",
@@ -510,6 +520,7 @@
             "refreshAfter",
             "doublePress",
             "deviceTemperatures",
+            "deviceHumidity",
             "useWaterFlowing",
             "leakAsContact",
             "powerFailureSensorAs",
@@ -553,6 +564,7 @@
                     "devices[].config.doublePress",
                     "devices[].config.nOutlets",
                     "devices[].config.temperature",
+                    "devices[].config.humidity",
                     "devices[].config.useWaterFlowing",
                     "devices[].config.leakAsContact",
                     "devices[].config.doorbell",
