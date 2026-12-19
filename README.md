@@ -264,6 +264,8 @@ Sending an IR signal is stateless and so the switch does not remain in the on po
 
 Normal status reporting occurs every 4 hours. Alerts will be reported immediately. If you want to check on device status more frequently then set *refreshAfter* to desired interval.
 
+Leak sensors set to water exhaustion mode in the YoLink app (for example to watch a Christmas tree stand or a pet water bowl) report as leak detected in HomeKit when water is exhausted ("dry"), matching the alert in the YoLink app.
+
 YoLink leak sensors also report device temperature. If you set the *temperature* configuration setting to true then a Homebridge/HomeKit service is created to make this visible to the app. The name has "Temperature" appended to the end.
 
 Newer leak sensors such as Water Leak Sensor 6 also have a humidity sensor.  If you set the *humidity* configuration setting to true then a Homebridge/HomeKit service is created to make this visible to the app. The name has "Humidity" appended to the end.

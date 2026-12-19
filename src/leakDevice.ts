@@ -24,6 +24,10 @@ import { YoLinkPlatformAccessory } from './platformAccessory';
  *  }
  * waterDetection is "normal" or "leak". In "WaterPeak" mode the meaning is
  * reversed, "normal" means water detected (as in YoSmart's yolink-api and Home Assistant).
+ *
+ * The LeakSensor type reports state "normal" or "alert" in water leak mode. In
+ * water exhaustion mode (e.g. YS7904-UC) it reports "full" or "dry" instead, and
+ * the YoLink app alerts on "dry", so report that as a leak to HomeKit.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function isLeak(state: any): boolean {
@@ -32,7 +36,7 @@ function isLeak(state: any): boolean {
       ? (state.state.waterDetection === 'normal')
       : (state.state.waterDetection === 'leak');
   }
-  return (state?.state === 'alert');
+  return (state?.state === 'alert') || (state?.state === 'dry');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
