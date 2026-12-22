@@ -24,22 +24,18 @@ import { YoLinkPlatformAccessory } from './platformAccessory';
  *  }
  * waterDetection is "normal" or "leak". In "WaterPeak" mode the meaning is
  * reversed, "normal" means water detected (as in YoSmart's yolink-api and Home Assistant).
+ *
+ * The LeakSensor type reports state "normal" or "alert" in water leak mode. In
+ * water exhaustion mode (e.g. YS7904-UC) it reports "full" or "dry" instead, and
+ * the YoLink app alerts on "dry", so report that as a leak to HomeKit.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function isLeak(state: any): boolean {
   if (state?.state && typeof state.state === 'object') {
-    return (state.waterDetectionMode === 'WaterPeak')
-      ? (state.state.waterDetection === 'normal')
-      : (state.state.waterDetection === 'leak');
+    return (state.state?.waterDetection === 'leak' || state.state?.waterDetection === 'dry');
+  } else {
+    return (state?.state === 'alert') || (state?.state === 'dry');
   }
-  return (state?.state === 'alert');
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function isContactDetected(state: any): boolean {
-  return (state?.state && typeof state.state === 'object')
-    ? isLeak(state)
-    : (state?.state === 'closed');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -55,7 +51,7 @@ function temperatureOf(state: any): number | undefined {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function humidityOf(state: any): number | undefined {
-  return sensorValue(state, 'humidity') ?? state?.devHumidity;
+  return sensorValue(state, 'humidity');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -186,7 +182,7 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
     case 'hydro':
       return (humidityOf(device.data?.state) ?? 0);
     case 'contact':
-      return (isContactDetected(device.data?.state)
+      return (isLeak(device.data?.state)
         ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
         : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
     default:
@@ -217,7 +213,7 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, devSensor = 'mai
           rc = humidityOf(device.data.state) ?? 0;
           break;
         case 'contact':
-          rc = (isContactDetected(device.data.state))
+          rc = (isLeak(device.data.state))
             ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
             : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED;
           break;

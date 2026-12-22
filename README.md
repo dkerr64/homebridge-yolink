@@ -270,6 +270,8 @@ Newer leak sensors such as Water Leak Sensor 6 also have a humidity sensor.  If 
 
 You can optionally use HomeKit contact sensor accessory type instead of leak sensor type, this changes how the device appears in Apple Home and the importance / severity of an alert and notification. This may be useful if the leak sensor is used to detect presence of water that may be less urgent/critical than an actual water leak.
 
+Leak sensors can be set to water exhaustion mode in the YoLink app (for example to watch a Christmas tree stand or a pet water bowl). In this mode the sensor reports "dry" when the water runs out, which the plugin reports to HomeKit as a leak. Because Apple Home treats a leak as critical, consider setting *leakAsContact* for these devices, either globally or per device.
+
 ### Lock
 
 The YoLink Smart Lock M1 can be locked and unlocked from Homebridge/HomeKit and status of the lock and lock/unlock events triggered by the YoLink app or manually are received by this plugin. The plugin also creates a doorbell service which is triggered when a user presses the doorbell button on the YoLink smart lock keypad, a mute feature is provided so you can silence the doorbell if desired (Eve app required). The plugin does not support advanced features like setting user or visitor pass codes.
