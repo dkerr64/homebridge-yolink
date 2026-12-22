@@ -30,7 +30,7 @@ import { YoLinkPlatformAccessory } from './platformAccessory';
  * the YoLink app alerts on "dry", so report that as a leak to HomeKit.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function isLeak(state: any): boolean {
+function isAlert(state: any): boolean {
   if (state?.state && typeof state.state === 'object') {
     return (state.state?.waterDetection === 'leak' || state.state?.waterDetection === 'dry');
   } else {
@@ -55,7 +55,7 @@ function humidityOf(state: any): number | undefined {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function leakText(state: any): string {
+function alertText(state: any): string {
   return (state?.state && typeof state.state === 'object') ? state.state.waterDetection : state?.state;
 }
 
@@ -182,11 +182,11 @@ async function handleGet(this: YoLinkPlatformAccessory, devSensor = 'main'): Pro
     case 'hydro':
       return (humidityOf(device.data?.state) ?? 0);
     case 'contact':
-      return (isLeak(device.data?.state)
+      return (isAlert(device.data?.state)
         ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
         : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
     default:
-      return isLeak(device.data?.state);
+      return isAlert(device.data?.state);
   }
 }
 
@@ -213,19 +213,19 @@ async function handleGetBlocking(this: YoLinkPlatformAccessory, devSensor = 'mai
           rc = humidityOf(device.data.state) ?? 0;
           break;
         case 'contact':
-          rc = (isLeak(device.data.state))
+          rc = (isAlert(device.data.state))
             ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
             : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED;
           break;
         default:
-          if (isLeak(device.data.state)) {
+          if (isAlert(device.data.state)) {
             rc = platform.api.hap.Characteristic.LeakDetected.LEAK_DETECTED;
           }
           break;
       }
       const temp = temperatureOf(device.data.state);
       const humidity = humidityOf(device.data.state);
-      this.logDeviceState(device, `Leak: ${leakText(device.data.state)}, Battery: ${device.data.state.battery}, ` +
+      this.logDeviceState(device, `Leak: ${alertText(device.data.state)}, Battery: ${device.data.state.battery}, ` +
         `${(device.type === 'MultiCapsLeakSensor') ? 'Temp' : 'DevTemp'}: ${temp}\u00B0C ` +
         `(${((temp ?? 0) * 9 / 5 + 32).toFixed(1)}\u00B0F)` +
         ((humidity !== undefined) ? `, Humidity: ${humidity}%` : ''));
@@ -318,18 +318,18 @@ export async function mqttLeakSensor(this: YoLinkPlatformAccessory, message): Pr
           // unchanged. As we use this to control when to log new data, update the time string.
           device.data.reportAt = device.reportAtTime.toISOString();
         }
-        this.logDeviceState(device, `Leak: ${leakText(device.data.state)}${alertMsg}${batteryMsg}${devTempMsg}${humidityMsg} ` +
+        this.logDeviceState(device, `Leak: ${alertText(device.data.state)}${alertMsg}${batteryMsg}${devTempMsg}${humidityMsg} ` +
           `(MQTT: ${message.event})`);
         if (device.config.leakAsContact) {
           this.leakService
             .updateCharacteristic(platform.Characteristic.ContactSensorState,
-              isLeak(device.data.state)
+              isAlert(device.data.state)
                 ? platform.api.hap.Characteristic.ContactSensorState.CONTACT_DETECTED
                 : platform.api.hap.Characteristic.ContactSensorState.CONTACT_NOT_DETECTED);
         } else {
           this.leakService
             .updateCharacteristic(platform.Characteristic.LeakDetected,
-              isLeak(device.data.state)
+              isAlert(device.data.state)
                 ? platform.api.hap.Characteristic.LeakDetected.LEAK_DETECTED
                 : platform.api.hap.Characteristic.LeakDetected.LEAK_NOT_DETECTED);
         }
